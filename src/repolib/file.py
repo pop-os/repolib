@@ -177,8 +177,7 @@ class SourceFile:
         The rules for this are mildly complicated, and vary depending on the
         situation:
 
-          * (DEB822) If the sources are identical other than some portion of 
-            data, then the two will be combined into a single source.
+          * (DEB822) The second source will have a number appended to its ident.
           * (legacy) If the two sources are identical other than source type 
             (common with legacy-format PPAs with source code) then the second 
             source will be dropped until export.
@@ -201,8 +200,13 @@ class SourceFile:
         self.log.debug(f'Idents {ident_src1} and {ident_src2} conflict')
 
         if self.format == util.SourceFormat.DEFAULT:
-            util.combine_sources(source1, source2)
-            ident_src2 = ''
+            # Stanzas can't be combined: apt would use every URI from one with
+            # every suite from the other, and a disabled one would be enabled.
+            idents:list = [source.ident for source in self.sources]
+            index:int = 1
+            while f'{ident_src2}-{index}' in idents:
+                index += 1
+            ident_src2 = f'{ident_src2}-{index}'
         
         else:
             excl_keys = [
